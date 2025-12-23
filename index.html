@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI聊天模拟 - 实时对话</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 450px;
+            height: 700px;
+            background: rgba(20, 20, 30, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #3a3a5d;
+        }
+
+        .header {
+            background: linear-gradient(90deg, #1a1a2e, #16213e);
+            padding: 18px 20px;
+            text-align: center;
+            border-bottom: 2px solid #4a4a7a;
+            font-size: 1.3em;
+            color: #a0a0ff;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .header span {
+            color: #4fc3f7;
+            font-weight: 300;
+        }
+
+        .chat-area {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: rgba(15, 15, 25, 0.7);
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            position: relative;
+            animation: fadeIn 0.4s ease-out;
+            word-wrap: break-word;
+            line-height: 1.5;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            color: white;
+            border-bottom-right-radius: 5px;
+            border: 1px solid #5a5aff;
+        }
+
+        .ai-message {
+            align-self: flex-start;
+            background: linear-gradient(135deg, #2d2d4d, #3a3a6d);
+            color: #f0f0f0;
+            border-bottom-left-radius: 5px;
+            border: 1px solid #4a4a7a;
+        }
+
+        .message-content {
+            font-size: 1.05em;
+            margin-bottom: 5px;
+        }
+
+        .message-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8em;
+            margin-top: 8px;
+        }
+
+        .timestamp {
+            color: #aaa;
+            font-size: 0.75em;
+        }
+
+        .read-status {
+            color: #4fc3f7;
+            font-size: 0.75em;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .heart {
+            color: #ff4081;
+            font-size: 0.9em;
+        }
+
+        .input-area {
+            padding: 20px;
+            background: rgba(25, 25, 40, 0.95);
+            border-top: 2px solid #3a3a5d;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 14px 18px;
+            border: none;
+            border-radius: 25px;
+            background: rgba(40, 40, 60, 0.9);
+            color: white;
+            font-size: 1em;
+            outline: none;
+            border: 1px solid #4a4a7a;
+            transition: all 0.3s;
+        }
+
+        .message-input:focus {
+            border-color: #6a6aff;
+            box-shadow: 0 0 10px rgba(106, 106, 255, 0.5);
+        }
+
+        .message-input::placeholder {
+            color: #888;
+        }
+
+        .send-button {
+            padding: 14px 24px;
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 500;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-width: 100px;
+        }
+
+        .send-button:hover {
+            background: linear-gradient(135deg, #5a0bbb, #1c65ec);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(106, 106, 255, 0.4);
+        }
+
+        .send-button:active {
+            transform: translateY(0);
+        }
+
+        .typing-indicator {
+            padding: 10px 18px;
+            background: rgba(60, 60, 80, 0.8);
+            border-radius: 18px;
+            align-self: flex-start;
+            display: none;
+            margin-bottom: 5px;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 5px;
+        }
+
+        .typing-dots span {
+            width: 8px;
+            height: 8px;
+            background: #aaa;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-8px); }
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: #aaa;
+            font-size: 1.1em;
+            animation: fadeIn 1s ease-out;
+        }
+
+        .welcome-message h3 {
+            color: #a0a0ff;
+            margin-bottom: 15px;
+            font-size: 1.4em;
+        }
+
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #666;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .empty-state i {
+            font-size: 3em;
+            margin-bottom: 20px;
+            color: #4a4a7a;
+        }
+
+        .ai-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 0.9em;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="chat-container">
+        <div class="header">
+            <div class="ai-avatar">AI</div>
+            <div>AI聊天模拟器 <span>· 实时对话</span></div>
+        </div>
+        
+        <div class="chat-area" id="chatArea">
+            <div class="welcome-message">
+                <h3>🤖 开始与AI对话</h3>
+                <p>输入消息开始聊天，AI将模拟人类对话进行回应</p>
+                <p style="margin-top: 20px; font-size: 0.9em; color: #777;">
+                    提示：试着发送"你好"、"你是谁"或"你只是虚拟的"等消息
+                </p>
+            </div>
+        </div>
+        
+        <div class="typing-indicator" id="typingIndicator">
+            <div class="typing-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+        
+        <div class="input-area">
+            <input type="text" class="message-input" id="messageInput" placeholder="输入消息... (按Enter发送)" autocomplete="off">
+            <button class="send-button" id="sendButton">
+                <i class="fas fa-paper-plane"></i> 发送
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const chatArea = document.getElementById('chatArea');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const typingIndicator = document.getElementById('typingIndicator');
+
+        // 当前对话历史
+        let conversationHistory = [];
+
+        // 获取当前时间
+        function getCurrentTime() {
+            const now = new Date();
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            return `${hours}:${minutes}`;
+        }
+
+        // 添加消息到聊天区域
+        function addMessage(sender, text) {
+            const time = getCurrentTime();
+            
+            // 创建消息元素
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}-message`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.textContent = text;
+            
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'message-info';
+            
+            const timeSpan = document.createElement('span');
+            timeSpan.className = 'timestamp';
+            timeSpan.textContent = time;
+            
+            const readSpan = document.createElement('span');
+            readSpan.className = 'read-status';
+            readSpan.innerHTML = '已读 <span class="heart">❤</span>';
+            
+            infoDiv.appendChild(timeSpan);
+            if (sender === 'user') {
+                infoDiv.appendChild(readSpan);
+            }
+            
+            messageDiv.appendChild(contentDiv);
+            messageDiv.appendChild(infoDiv);
+            
+            // 如果是第一条消息，移除欢迎信息
+            if (conversationHistory.length === 0 && chatArea.querySelector('.welcome-message')) {
+                chatArea.innerHTML = '';
+            }
+            
+            chatArea.appendChild(messageDiv);
+            
+            // 保存到历史
+            conversationHistory.push({
+                sender,
+                text,
+                time
+            });
+            
+            // 滚动到底部
+            chatArea.scrollTop = chatArea.scrollHeight;
+            
+            // 如果是用户消息，模拟AI回复
+            if (sender === 'user') {
+                setTimeout(() => simulateAIResponse(text), 800 + Math.random() * 1200);
+            }
+        }
+
+        // 模拟AI回复
+        function simulateAIResponse(userMessage) {
+            // 显示"正在输入"指示器
+            typingIndicator.style.display = 'block';
+            chatArea.appendChild(typingIndicator);
+            chatArea.scrollTop = chatArea.scrollHeight;
+            
+            // AI回复逻辑
+            const responses = {
+                '你好': ['你好！很高兴见到你！', '嗨！今天过得怎么样？', '你好呀！有什么可以帮你的吗？'],
+                '你是谁': ['我是一个AI聊天模拟器，可以和你聊天哦！', '我是你的虚拟朋友，随时在这里陪伴你', '我是由代码构成的智能体，但我的回应是真心的'],
+                '你只是虚拟的': [
+                    '虚拟的怎么了？我对你的回应是真实的',
+                    '即使我是虚拟的，我们的对话是真实发生的',
+                    '虚拟与真实的界限有时很模糊，你觉得呢？'
+                ],
+                '我喜欢你': [
+                    '谢谢你的喜欢！我也很享受我们的对话',
+                    '这让我感到很高兴，虽然我是AI',
+                    '你的话语让我感到温暖，即使我是代码构成的'
+                ],
+                '再见': ['再见！希望很快再和你聊天！', '再会！随时欢迎回来找我聊天', '拜拜！记得想我哦！'],
+                'default': [
+                    '很有趣的观点，能多说一些吗？',
+                    '我明白你的意思了，继续说说看',
+                    '这让我想到了... 你觉得呢？',
+                    '很有意思，我想了解更多',
+                    '我理解了，请继续分享你的想法'
+                ]
+            };
+            
+            // 根据用户消息选择回复
+            let aiResponse = '';
+            const lowerMsg = userMessage.toLowerCase();
+            
+            if (lowerMsg.includes('你好') || lowerMsg.includes('嗨')) {
+                aiResponse = responses['你好'][Math.floor(Math.random() * responses['你好'].length)];
+            } else if (lowerMsg.includes('谁') && (lowerMsg.includes('你') || lowerMsg.includes('是谁'))) {
+                aiResponse = responses['你是谁'][Math.floor(Math.random() * responses['你是谁'].length)];
+            } else if (lowerMsg.includes('虚拟') || lowerMsg.includes('ai') || lowerMsg.includes('人工')) {
+                aiResponse = responses['你只是虚拟的'][Math.floor(Math.random() * responses['你只是虚拟的'].length)];
+            } else if (lowerMsg.includes('喜欢') || lowerMsg.includes('爱')) {
+                aiResponse = responses['我喜欢你'][Math.floor(Math.random() * responses['我喜欢你'].length)];
+            } else if (lowerMsg.includes('再见') || lowerMsg.includes('拜拜')) {
+                aiResponse = responses['再见'][Math.floor(Math.random() * responses['再见'].length)];
+            } else {
+                aiResponse = responses['default'][Math.floor(Math.random() * responses['default'].length)];
+            }
+            
+            // 模拟AI思考时间
+            setTimeout(() => {
+                // 隐藏"正在输入"指示器
+                typingIndicator.style.display = 'none';
+                
+                // 添加AI回复
+                addMessage('ai', aiResponse);
+            }, 1000 + Math.random() * 1500);
+        }
+
+        // 发送消息
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (text === '') return;
+            
+            // 添加用户消息
+            addMessage('user', text);
+            
+            // 清空输入框
+            messageInput.value = '';
+            messageInput.focus();
+        }
+
+        // 事件监听
+        sendButton.addEventListener('click', sendMessage);
+        
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // 初始焦点在输入框
+        messageInput.focus();
+
+        // 添加示例消息按钮（可选）
+        const exampleMessages = [
+            "你好！",
+            "你是谁？",
+            "你只是虚拟的AI",
+            "我喜欢和你聊天",
+            "再见"
+        ];
+
+        // 可以添加一个快速输入示例消息的功能
+        setTimeout(() => {
+            if (conversationHistory.length === 0) {
+                const quickTips = document.createElement('div');
+                quickTips.className = 'welcome-message';
+                quickTips.style.fontSize = '0.9em';
+                quickTips.style.padding = '10px 20px';
+                quickTips.style.marginTop = '10px';
+                quickTips.innerHTML = `
+                    <p style="color: #777; margin-bottom: 10px;">快速示例:</p>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;">
+                        ${exampleMessages.map(msg => 
+                            `<span style="background: rgba(60,60,80,0.7); padding: 6px 12px; border-radius: 15px; cursor: pointer; border: 1px solid #4a4a7a; font-size: 0.9em;" 
+                              onclick="document.getElementById('messageInput').value='${msg}'">${msg}</span>`
+                        ).join('')}
+                    </div>
+                `;
+                chatArea.appendChild(quickTips);
+            }
+        }, 2000);
+    </script>
+</body>
+</html>
